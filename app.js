@@ -229,11 +229,14 @@ function loadContacts() {
 
     onSnapshot(q, (snapshot) => {
         contactList.innerHTML = "";
+        let nonLus = 0; // ← compteur badge
 
         snapshot.forEach((snap) => {
             const data = snap.data();
             const id   = snap.id;
             const isUnread = !readIds.has(id);
+
+            if (isUnread) nonLus++; // ← incrémenter si non lu
 
             const item = document.createElement("div");
             item.className = "contact-item" + (isUnread ? " unread" : "");
@@ -265,10 +268,22 @@ function loadContacts() {
                 item.classList.add("active");
 
                 showPanel(data, id);
+
+                // Mettre à jour le badge après lecture
+                nonLus = Math.max(0, nonLus - 1);
+                if ('setAppBadge' in navigator) {
+                    nonLus > 0 ? navigator.setAppBadge(nonLus) : navigator.clearAppBadge();
+                }
             });
 
             contactList.appendChild(item);
         });
+
+        // ===== BADGE SUR L'ICÔNE =====
+        if ('setAppBadge' in navigator) {
+            nonLus > 0 ? navigator.setAppBadge(nonLus) : navigator.clearAppBadge();
+        }
+
     }, (err) => {
         console.error(err);
         toast("Erreur de chargement.", "error");
